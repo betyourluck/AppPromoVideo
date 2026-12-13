@@ -104,17 +104,22 @@ pub fn scene_prompt(
               the window borders, and shallow depth of field softly blurring the ambient background into smooth bokeh.\n\
               - ONE primary camera move (push in, pull out, zoom in, zoom out, pan left, pan right, truck left, truck right, \
               tilt up, tilt down, pedestal up, pedestal down, arc shot, tracking shot, static shot) qualified with amplitude and speed \
-              (e.g. `the camera pushes in with small amplitude at slow speed`). Vary camera moves across scenes.\n\
+              (e.g. `the camera pushes in with small amplitude at slow speed`). Vary camera moves across scenes. \
+              End each shot with a clear, calm ending state describing how the motion and light settle.\n\
               - Do not describe captions or titles on the frame; the app adds a sentence quoting the caption only when it burns one into the still. \
-              Add off-screen narration of `copy_text` (e.g. `A professional voice (S1) says in an off-screen voiceover: <d>[{lang}] ...</d> while lips remain closed`).\n\
+              Add off-screen narration using a consistent narrator voice (S1) across all scenes, quoting `copy_text` verbatim inside `<d>[{lang}] ...</d>` (never paraphrase it). \
+              When no person appears on screen (all `product` cuts and non-human `mood` cuts), write: \
+              `A calm, clear narrator voice (S1) says in an off-screen voiceover: <d>[{lang}] ...</d> No person appears on screen, and no visible lips move.` \
+              Only when a person is visible on screen, end with `while his/her lips remain completely closed`.\n\
               - For `product` cuts, the app automatically appends a screen lock sentence to keep interface pixels exact; \
               put visual motion in the lighting gleam, reflections, and camera move.\n\
            2) `overall_soundscape: ...`\n\
-              - 1 to 2 English sentences of tactile, satisfying audio: crisp mechanical keyboard typing, subtle clean mouse clicks, \
-              and quiet ambient room tone.\n\
+              - For `product` cuts: 1 to 2 English sentences of subtle, tactile workspace audio (crisp mechanical keyboard typing, \
+              clean mouse clicks, quiet ambient room tone). For `mood` cuts: 1 to 2 English sentences of natural ambient audio matching the scene \
+              (or `N/A` for silence; do not force keyboard sounds).\n\
            3) `non_diegetic_music: ...`\n\
-              - 1 to 2 English sentences of background score matching the product vibe (tempo, rhythm, specific instruments, \
-              e.g. modern upbeat ambient electronic synth pulses, lo-fi groove).\n\
+              - 1 to 2 English sentences of instrumental background score (no vocals, mixed gently under the voiceover) matching the product vibe \
+              (tempo, rhythm, specific instruments, e.g. modern upbeat ambient electronic synth pulses, lo-fi groove; or `N/A` if silence fits better).\n\
          - `video_prompt` is English, a full text-to-video description as a fallback. Never include aspect flags \
          such as `--ar`; the aspect is fixed to {ar} elsewhere.\n\
          - `copy_text` (caption or narration) is in {lang}.\n\
@@ -212,6 +217,18 @@ mod tests {
         let p = scene_prompt(&summary(), "cinematic", 15, Aspect::Landscape, Language::En, &[], PlateMode::Frontal);
         assert!(!p.contains("typography caption reading"), "見出しの文を書けと指示している");
         assert!(p.contains("Do not describe captions or titles"), "書かないよう伝えていない");
+    }
+
+    /// spec 02 Phase 1: H3 公式ガイド準拠 (人物なしカットのボイスオーバー・逐語保持・声質統一・mood 音響分離・無ボーカル BGM・終わり方)。
+    #[test]
+    fn scene_prompt_follows_h3_phase1_voiceover_soundscape_and_ending_rules() {
+        let p = scene_prompt(&summary(), "cinematic", 15, Aspect::Landscape, Language::Ja, &[], PlateMode::Frontal);
+        assert!(p.contains("No person appears on screen, and no visible lips move."), "人物なしカットの表現が無い");
+        assert!(p.contains("verbatim"), "copy_text の逐語保持の指示が無い");
+        assert!(p.contains("consistent") && p.contains("(S1)"), "話者 (S1) の声質統一の指示が無い");
+        assert!(p.contains("ending state"), "カットの終わり方 (ending state) の指示が無い");
+        assert!(p.contains("N/A"), "mood 音響で N/A を許す指示が無い");
+        assert!(p.contains("no vocals") || p.contains("instrumental"), "BGM のボーカル除外の指示が無い");
     }
 
     #[test]

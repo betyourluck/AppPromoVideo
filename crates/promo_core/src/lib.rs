@@ -7,6 +7,7 @@
 pub mod brief;
 pub mod export;
 pub mod fenced;
+pub mod h3;
 pub mod plan;
 pub mod prompts;
 pub mod scene_edit;
@@ -21,6 +22,10 @@ pub use export::{
 };
 pub use prompts::{Language, analysis_prompt, describe_violation, repair_suffix, scene_prompt};
 
+pub use h3::{
+    Fl2vaSuitability, H3_PROMPT_CHAR_LIMIT, H3Fl2vaTransition, H3MultishotChunk, build_fl2va_prompt,
+    build_fl2va_transition, build_multishot_chunks, fl2va_suitability,
+};
 pub use plan::{
     AnalyzedSummary, Aspect, CopyTarget, CutKind, PlanViolation, Scene, ScenePlan, VisualIdentity, clipboard_text,
     schema_for_scene_plan, schema_for_summary, validate_scene_plan, violation_kind,

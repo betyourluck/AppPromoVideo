@@ -237,8 +237,8 @@ Scene:                              # rev3 (2026-09-08、ユーザー FB「ス�
   snapshot_index: Option<u32>       # product が使うスナップショット (0 始まり、scene_prompt が一覧を示す)。範囲外は違反
   motion_prompt:                    # 空・非英語は違反
     type: "String。MiniMax H3 の I2VA (画像→動画・音響同時生成) 完全準拠プロンプト"
-    shape: "rev62 (MiniMax H3 オムニモーダル I2VA 完全準拠): I2VA ヘッダー (`For the target video, at 0.00 seconds into the target video, <Picture 1> (from [Shot 1]) is fully referenced.`) + 3大フィールド (`integrated_multimodal_description: [Shot 1]`, `overall_soundscape:`, `non_diegetic_music:`)。映像は最初の1コマを押さえ、1つのカメラワーク (種類+振れ幅+速さ) に加え、光の走り (specular gleam / rim light / bokeh) でスライドショー化を防ぐ。見出しの引用は焼いた時だけ Rust が書く (下の caption_line、rev65)。ナレーションは `<d>[lang] ...</d>`。音響は操作音 (keyboard / mouse clicks)、音楽は世界観に同期したBGM"
-    screen_lock: "product カットは検査通過後に `promo_core::plan::SCREEN_LOCK` を足す (`format_h3_motion_prompts`)。I2VA アライメント行や音響フィールドが漏れていた場合も Rust が構造的に補完する。motion_prompt そのものに入るので画面・scenes.md・コピーが一致し、人は消せる"
+    shape: "rev62 + spec 02 Phase 1 (2026-12-13)。MiniMax H3 オムニモーダル I2VA 完全準拠 (H3 上限 7,000 字 / Hailuo 2.3 上限 2,000 字): I2VA ヘッダー (`For the target video, at 0.00 seconds into the target video, <Picture 1> (from [Shot 1]) is fully referenced.`) + 3大フィールド (`integrated_multimodal_description: [Shot 1]`, `overall_soundscape:`, `non_diegetic_music:`)。映像は最初の1コマを押さえ、1つのカメラワーク (種類+振れ幅+速さ) + 光の走り (specular gleam / rim light / bokeh) + 静かな終わり方 (ending state)。見出しの引用は焼いた時だけ Rust が書く (下の caption_line、rev65)。ナレーションは `<d>[lang] ...</d>` に `copy_text` を逐語 (verbatim) で入れ、話者 `(S1)` の声質を全シーンで統一。人物なしカットは `No person appears on screen, and no visible lips move.`、人物ありカットのみ `while his/her lips remain completely closed`。音響は product が操作音・mood が情景に合った環境音 (不要なら `N/A`)、音楽はボーカルなし・ナレーションの邪魔をしない指定"
+    screen_lock: "product カットは検査通過後に `promo_core::plan::SCREEN_LOCK` を足す (`format_h3_motion_prompts`)。I2VA アライメント行や音響・音楽フィールドが漏れていた場合も Rust が構造的に補完する (`cut_kind` ごとに既定の `overall_soundscape` を分け、ヘッダー直後が単一改行 `\\n` でも本文を捨てない)。motion_prompt そのものに入るので画面・scenes.md・コピーが一致し、人は消せる"
     caption_line: "rev65 (2026-10-15)。**焼いた見出しの引用 1 文は Rust だけが書く** (`promo_core::plan::set_caption_line`)。H3 の手引き 4.5 は『実際に画面に見えている文字』を英語の二重引用符で書くとする。見出しを焼くか・どこに焼くかは**構成の後 (参照画像の段) で決まる**ので、構成の段の LLM には書けない — rev62 は LLM に書かせ、焼いていない run (設定 OFF) の 6 シーン全部に `caption reading \"…\" is displayed … at the bottom` が入った (焼く位置は top)。**実際に焼けた時だけ** `A caption reading \"<焼いた文>\" sits at the <top|bottom> of the frame, crisp and unchanged.` を integrated_multimodal_description の中 (SCREEN_LOCK の前、無ければ説明の末尾) に入れ、焼かなかった時は入れない。入れる前に既存の `caption reading \"` を含む文を全部外す (LLM の書いた文も、前回 Rust が入れた文も)。位置は見出しの実効位置 (`CaptionSpec::effective_position`)。呼ぶのは焼く経路の 2 か所 — `pipeline::reference::generate_references` と app の `reburn_caption` (コピー文の書き換えもここ)。構成の段は `format_h3_motion_prompts` が None で呼ぶ (LLM の文を外す)。LLM への指示から見出しの文を書く規則を外し、書かないよう伝える"
   scene_id: u32                     # 1 始まり連番
   duration_seconds: u32             # 4〜10 (rev59: MiniMax H3 の最短 4 秒に合わせた。以前は 3)。15 秒の動画は 3 シーン
@@ -691,3 +691,43 @@ live:
   images_live_20260908: "promo images <Kataribe の promo.json> --images gemini --image-scenes 2 --snapshot lorekeel_ui.png (GEMINI_API_KEY を User スコープから適用、モデル既定 gemini-3.1-flash-lite-image)。17 秒で 2/2 成功、各 450〜550 KB、16:9、1 場面 (分割なし)。palette from pixels = #181808 #483828 #987858 #989898 #F8F8F8 (UI スクショの暗色基調 + 白)。目視: 暖色の暗色基調はアンカーに寄った。**製品 UI そのものは 1 枚にも映らない** (7 シーン全部が情景 → scene_prompt に『UI が映るシーンを最低 1 つ』を追加)。**mood / ui_traits が日本語のまま画像モデルへ渡った** → analysis_prompt で visual_identity を英語に固定。Gemini 参照 1 枚 (max 3 のうちスナップショット 1 枚)。ComfyUI / OpenAI の live は未実施"
   auth_preflight: "claude auth status --json → { loggedIn: bool, authMethod: none|…, apiProvider } (2026-09-08 実測)。ただし OAuth の状態しか見ない (API キー経路で動く時も loggedIn=false)。runner の起動前検査には『loggedIn=false かつ ANTHROPIC_API_KEY 未設定』の組み合わせだけを『認証なし』として使う"
   toolchain_20260907: "Rust 1.95 / Node 24.15 / tauri-cli 2.11.3 / claude 2.1.223。aider・gemini・codex・Flutter 無し。ComfyUI 未起動"
+
+
+# ---------------------------------------------------------------------------
+# MiniMax H3 拡張出力 (spec 02、promo.json には保存せず純関数で都度導出)
+# ---------------------------------------------------------------------------
+H3Fl2vaTransition:                  # spec 02 Phase 2 (2026-12-13)。隣り合う 2 シーンを FL2VA (始点+終点 2 枚) で繋ぐ出力
+  persistence: "promo.json には保存しない。既存の PromoJson から promo_core::h3::build_fl2va_transition が毎回導出する (LLM 追加費用ゼロ・過去の run にも効く)"
+  fields:
+    from_scene_id: u32
+    to_scene_id: u32
+    from_image: Option<String>      # <Picture 1> に対応するファイル名 (scene_NN_ref_01.png)
+    to_image: Option<String>        # <Picture 2> に対応するファイル名
+    duration_seconds: u32           # from.duration_seconds を 4..=15 に丸めた値
+    suitability: "recommended | caution | unavailable"
+    prompt: String                  # H3 公式 FL2VA アライメント行 + 3 大フィールド
+  suitability_rules:
+    unavailable: "from / to のどちらかに reference_image が無い (未生成)"
+    recommended: "面なし → 面あり (mood → product 導入) / 面なし → 面なし / 面あり → 面ありで実効スナップショット番号 (plate_snapshot_index) が同一"
+    caution: "異なる実効スナップショット間の遷移、または面あり → 面なし (UI 文字が溶けて崩れるリスクがある)"
+    parity: "適合度の判定は Rust (promo_core::h3::fl2va_suitability) と TS (app/src/h3.ts) の 2 か所に同じ 6 ケースの対のテストを置く (plate.ts と同じ流儀)。プロンプト文字列の生成は Rust (Tauri command build_fl2va_transition) が唯一の正本"
+  alignment_header: "How the reference pictures align with the target video — Picture 1 (from Shot 1) aligns with the 0.00-second mark of the target video; Picture 2 (from Shot 1) aligns with the {duration:.2}-second mark of the target video."
+  ui: "ScenePanel の各シーンカード (最終シーン以外) に「次と繋ぐ (FL2VA)」ボタンと適合度ラベル・2 枚の画像名を並べる (2026-12-13 ユーザー決定: 案 A)。unavailable の時は押せない"
+
+H3MultishotChunk:                   # spec 02 Phase 3 (2026-12-13)。複数シーンを 15 秒以内の 1 本に束ねる Ref2VA 実験出力
+  persistence: "promo.json には保存しない。既存の PromoJson から promo_core::h3::build_multishot_chunks が毎回導出する (LLM 追加費用ゼロ)"
+  limits:
+    max_seconds: 15                 # MiniMax H3 の 1 クリップ上限
+    max_pictures: 9                 # MiniMax H3 の最大画像参照枚数
+    prompt_char_limit: 7000         # MiniMax H3 のプロンプト文字数上限
+  fields:
+    chunk_index: usize              # 1 始まり
+    total_seconds: u32              # チャンク内シーンの duration_seconds 合計
+    scene_ids: Vec<u32>
+    picture_files: Vec<String>      # <Picture 1>..<Picture N> に厳密に対応する参照画像ファイル名
+    missing_scene_ids: Vec<u32>     # 参照画像が未生成の scene_id (空ならコピー可能)
+    prompt: String                  # Ref2VA 書式 (subject_definitions / summary / retention_analysis / detailed_description / overall_soundscape / non_diegetic_music)
+    char_count: usize
+    exceeds_h3_limit: bool          # char_count > 7000
+  shot_mapping: "各シーンの description 内の <Picture 1> はチャンク内の位置に応じた <Picture k> へ書き換えて整合させる。開始時刻は 00:00.000 から累積秒数で算出"
+  ui: "ScenePanel のツールバー直下に折りたたみ (<details>) で配置。実験ラベルと『UI 文字が崩れる場合は 1 シーンずつの I2VA を使ってください』の注記、チャンクごとの添付画像順リストとコピーボタンを出す"

@@ -1237,6 +1237,18 @@ fn copy_dir(src: &Path, dst: &Path) -> Result<(), String> {
     Ok(())
 }
 
+/// MiniMax H3 FL2VA (始点 + 終点 2 枚) のプロンプトと適合度を導出する (spec 02 Phase 2)。
+#[tauri::command]
+fn build_fl2va_transition(promo: PromoJson, from_scene_id: u32) -> Option<promo_core::H3Fl2vaTransition> {
+    promo_core::build_fl2va_transition(&promo, from_scene_id)
+}
+
+/// MiniMax H3 15 秒マルチショット (Ref2VA) チャンク一覧を導出する (spec 02 Phase 3・実験機能)。
+#[tauri::command]
+fn build_multishot_chunks(promo: PromoJson) -> Vec<promo_core::H3MultishotChunk> {
+    promo_core::build_multishot_chunks(&promo)
+}
+
 pub fn run() {
     tauri::Builder::default()
         .manage(RunControl(Mutex::new(None)))
@@ -1270,6 +1282,8 @@ pub fn run() {
             plate_preview,
             add_run_snapshot,
             stale_snapshots,
+            build_fl2va_transition,
+            build_multishot_chunks,
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");

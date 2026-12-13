@@ -9,6 +9,14 @@ import { useStore } from "../store";
 import { runHeaderStats } from "../runs";
 import { currentPhase, elapsedLabel, phaseSteps } from "../runPhase";
 import { snapshotChipLabel } from "../plate";
+import {
+  fl2vaSuitability,
+  formatPictureOrder,
+  sceneRangeLabel,
+  type Fl2vaSuitability,
+  type H3Fl2vaTransition,
+  type H3MultishotChunk,
+} from "../h3";
 import type { Scene, SceneOp } from "../types";
 import { t } from "../i18n";
 import Lightbox from "./Lightbox.vue";
@@ -21,6 +29,10 @@ const store = useStore();
 type Target = "minimax" | "generic";
 const target = ref<Target>("minimax");
 const copiedSceneId = ref<number | null>(null);
+const copiedFl2vaId = ref<number | null>(null);
+const multishotOpen = ref(false);
+const multishotChunks = ref<H3MultishotChunk[]>([]);
+const copiedChunkIdx = ref<number | null>(null);
 
 const promo = computed(() => store.result?.promo ?? null);
 
@@ -141,6 +153,75 @@ async function copyScene(s: Scene) {
   setTimeout(() => {
     if (copiedSceneId.value === s.scene_id) {
       copiedSceneId.value = null;
+    }
+  }, 1600);
+}
+
+/** spec 02 Phase 2: 隣り合う 2 シーンの FL2VA 適合度。プロンプト本文は Rust (`build_fl2va_transition`) が正本。 */
+function pairSuitability(i: number): Fl2vaSuitability {
+  const from = scenes.value[i];
+  const to = scenes.value[i + 1];
+  if (!from || !to) return "unavailable";
+  return fl2vaSuitability(from, to, promo.value?.plate_overrides);
+}
+
+async function copyFl2va(s: Scene) {
+  if (!promo.value) return;
+  try {
+    const tr = await invoke<H3Fl2vaTransition | null>("build_fl2va_transition", {
+      promo: promo.value,
+      fromSceneId: s.scene_id,
+    });
+    if (!tr) return;
+    await copy(
+      tr.prompt,
+      t("scene.toastCopyFl2va", {
+        from: tr.from_scene_id,
+        to: tr.to_scene_id,
+        img1: tr.from_image ?? "-",
+        img2: tr.to_image ?? "-",
+      }),
+    );
+    copiedFl2vaId.value = s.scene_id;
+    setTimeout(() => {
+      if (copiedFl2vaId.value === s.scene_id) {
+        copiedFl2vaId.value = null;
+      }
+    }, 1600);
+  } catch (e) {
+    store.push("error", String(e));
+  }
+}
+
+/** spec 02 Phase 3: 15 秒マルチショット (Ref2VA・実験機能)。開いている時だけ Rust 正本から導出する。 */
+async function refreshMultishot() {
+  if (!promo.value) {
+    multishotChunks.value = [];
+    return;
+  }
+  try {
+    multishotChunks.value = await invoke<H3MultishotChunk[]>("build_multishot_chunks", { promo: promo.value });
+  } catch (e) {
+    store.push("error", String(e));
+  }
+}
+
+function onMultishotToggle(ev: Event) {
+  const open = (ev.target as HTMLDetailsElement).open;
+  multishotOpen.value = open;
+  if (open) void refreshMultishot();
+}
+
+watch(promo, () => {
+  if (multishotOpen.value) void refreshMultishot();
+});
+
+async function copyMultishot(c: H3MultishotChunk) {
+  await copy(c.prompt, t("scene.toastCopyMultishot", { n: c.chunk_index, count: c.picture_files.length }));
+  copiedChunkIdx.value = c.chunk_index;
+  setTimeout(() => {
+    if (copiedChunkIdx.value === c.chunk_index) {
+      copiedChunkIdx.value = null;
     }
   }, 1600);
 }
@@ -273,6 +354,40 @@ function openRef(sceneId: number) {
       </div>
       <div v-if="store.images?.truncated" class="muted" style="font-size: var(--fs-sm); margin: 4px 0">{{ t('scene.refsTruncated', { detail: store.images?.truncated ?? '' }) }}</div>
 
+      <!-- spec 02 Phase 3 (案 A): 15 秒マルチショット (Ref2VA) 実験出力。 -->
+      <details class="multishot-box" :open="multishotOpen" @toggle="onMultishotToggle">
+        <summary>
+          <span>{{ t('scene.multishotTitle') }}</span>
+          <span class="chip">{{ t('scene.experimental') }}</span>
+        </summary>
+        <div class="multishot-body">
+          <p class="muted multishot-note">{{ t('scene.multishotNote') }}</p>
+          <div v-for="c in multishotChunks" :key="c.chunk_index" class="multishot-row">
+            <div class="multishot-head">
+              <strong>{{ t('scene.multishotClip', { n: c.chunk_index, sec: c.total_seconds, range: sceneRangeLabel(c.scene_ids) }) }}</strong>
+              <span class="chip" :class="c.exceeds_h3_limit ? 'fl2va-warn' : ''" :title="c.exceeds_h3_limit ? t('scene.multishotOverLimit') : ''">
+                {{ t('scene.multishotChars', { n: c.char_count.toLocaleString() }) }}
+              </span>
+              <button
+                class="btn small"
+                :class="{ ok: copiedChunkIdx === c.chunk_index }"
+                :disabled="store.running || c.missing_scene_ids.length > 0"
+                @click="copyMultishot(c)"
+              >
+                <Icon :name="copiedChunkIdx === c.chunk_index ? 'check' : 'copy'" :size="13" />
+                <span>{{ copiedChunkIdx === c.chunk_index ? t('scene.multishotCopied') : t('scene.multishotCopy') }}</span>
+              </button>
+            </div>
+            <div v-if="c.missing_scene_ids.length > 0" class="warn multishot-files">
+              {{ t('scene.multishotMissingImages', { ids: c.missing_scene_ids.join(', #') }) }}
+            </div>
+            <div v-else class="muted mono multishot-files">
+              {{ formatPictureOrder(c.picture_files) }}
+            </div>
+          </div>
+        </div>
+      </details>
+
       <div class="scene-list">
         <!-- 尺の合計と指定のずれ。**直さない、出すだけ** (契約 SceneEdit.duration)。 -->
         <p v-if="durationDrift !== 0" class="muted note drift">
@@ -355,6 +470,24 @@ function openRef(sceneId: number) {
                 <pre class="block mono">{{ s.image_prompt }}</pre>
               </details>
             </div>
+          </div>
+          <!-- spec 02 Phase 2 (案 A): 隣り合う 2 シーンを FL2VA (始点+終点 2 枚) で繋ぐコピー導線。 -->
+          <div v-if="i < scenes.length - 1" class="fl2va-bar">
+            <button
+              class="btn small"
+              :class="{ ok: copiedFl2vaId === s.scene_id }"
+              :disabled="store.running || pairSuitability(i) === 'unavailable'"
+              :title="pairSuitability(i) === 'unavailable' ? t('scene.fl2vaUnavailableTitle') : pairSuitability(i) === 'caution' ? t('scene.fl2vaCautionTitle') : ''"
+              @click="copyFl2va(s)"
+            >
+              <Icon :name="copiedFl2vaId === s.scene_id ? 'check' : 'copy'" :size="13" />
+              <span>{{ copiedFl2vaId === s.scene_id ? t('scene.fl2vaCopied') : t('scene.fl2vaCopy') }}</span>
+            </button>
+            <span v-if="pairSuitability(i) === 'recommended'" class="chip fl2va-ok">{{ t('scene.fl2vaRecommended') }}</span>
+            <span v-else-if="pairSuitability(i) === 'caution'" class="chip fl2va-warn" :title="t('scene.fl2vaCautionTitle')">{{ t('scene.fl2vaCaution') }}</span>
+            <span v-if="s.reference_image && scenes[i + 1]?.reference_image" class="muted mono fl2va-files">
+              {{ s.reference_image }} → {{ scenes[i + 1].reference_image }}
+            </span>
           </div>
         </div>
       </div>
@@ -600,5 +733,80 @@ function openRef(sceneId: number) {
   text-align: center;
   padding: 8px;
   background: rgb(var(--bg) / 0.5);
+}
+.fl2va-bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-top: 10px;
+  padding-top: 8px;
+  border-top: 1px dashed rgb(var(--line) / 0.7);
+}
+.fl2va-bar .btn.ok {
+  border-color: rgb(var(--ok));
+  color: rgb(var(--ok));
+}
+.fl2va-ok {
+  border-color: rgb(var(--ok) / 0.45);
+  color: rgb(var(--ok));
+}
+.fl2va-warn {
+  border-color: rgb(var(--warn) / 0.45);
+  color: rgb(var(--warn));
+}
+.fl2va-files {
+  font-size: var(--fs-xs);
+}
+.multishot-box {
+  margin: 8px 0 4px;
+  border: 1px solid rgb(var(--line));
+  border-radius: var(--radius-md);
+  padding: 8px 12px;
+  background: rgb(var(--panel-hover) / 0.18);
+}
+.multishot-box summary {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+  user-select: none;
+  font-size: var(--fs-sm);
+  font-weight: var(--fw-bold);
+}
+.multishot-body {
+  margin-top: 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.multishot-note {
+  margin: 0;
+  font-size: var(--fs-xs);
+}
+.multishot-row {
+  border-top: 1px dashed rgb(var(--line) / 0.7);
+  padding-top: 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.multishot-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  font-size: var(--fs-sm);
+}
+.multishot-head .btn {
+  margin-left: auto;
+}
+.multishot-head .btn.ok {
+  border-color: rgb(var(--ok));
+  color: rgb(var(--ok));
+}
+.multishot-files {
+  font-size: var(--fs-xs);
+  word-break: break-all;
 }
 </style>

@@ -85,8 +85,9 @@ pub struct Scene {
     #[serde(default)]
     pub snapshot_index: Option<u32>,
     /// English, structured for MiniMax H3 omni-modal image-to-video (I2VA): includes `integrated_multimodal_description: [Shot 1]`
-    /// (anchor first frame to <Picture 1>, ONE camera move with amplitude/speed, lighting gleam/reflections,
-    /// voiceover in `<d>[lang] ...</d>`; no caption sentence, the app adds it when it burns one), `overall_soundscape:` (keyboard/mouse clicks), and `non_diegetic_music:`.
+    /// (anchor first frame to <Picture 1>, ONE camera move with amplitude/speed, lighting gleam/reflections, calm ending state,
+    /// consistent off-screen voiceover (S1) quoting `copy_text` verbatim in `<d>[lang] ...</d>`; no caption sentence, the app adds it when it burns one),
+    /// `overall_soundscape:` (workspace sounds for `product`, scene ambience or `N/A` for `mood`), and `non_diegetic_music:` (instrumental, no vocals).
     #[serde(default)]
     pub motion_prompt: String,
     /// 4 to 10 seconds (the video model makes clips of at least 4 seconds).
@@ -465,18 +466,27 @@ pub const H3_I2VA_HEADER: &str = "For the target video, at 0.00 seconds into the
 /// カメラの寄り引きと矛盾しないよう「位置・大きさを固定」とは書かない (push-in で画面は大きくなる)。
 pub const SCREEN_LOCK: &str = "The app screen keeps its exact interface and text, sharp and legible, lying flat on the backdrop; only the camera, the light and the background move.";
 
-/// 単一シーンの `motion_prompt` を MiniMax H3 オムニモーダル (I2VA) 公式形式に整える (rev62)。
-fn format_h3_scene_prompt(
+/// MiniMax H3 の 3 大フィールドを抽出した中間表現 (I2VA / FL2VA / Ref2VA で共有)。
+pub(crate) struct H3Sections {
+    pub description: String,
+    pub soundscape: String,
+    pub music: String,
+}
+
+/// 生の `motion_prompt` から H3 のアライメント行を剥がし、3 大フィールドを抽出・補完する。
+pub(crate) fn parse_h3_sections(
     raw_prompt: &str,
     cut_kind: CutKind,
     summary: Option<&AnalyzedSummary>,
-) -> String {
+) -> H3Sections {
     let raw = raw_prompt.trim();
 
-    // 1. ヘッダーの分離
-    let body_without_header = if raw.starts_with("For the target video") {
-        if let Some(pos) = raw.find("\n\n") {
-            raw[pos + 2..].trim()
+    // 1. ヘッダーの分離 (spec 02 Phase 1: 単一改行 `\n` でも本文を捨てない)
+    let body_without_header = if raw.starts_with("For the target video")
+        || raw.starts_with("How the reference pictures align")
+    {
+        if let Some(pos) = raw.find('\n') {
+            raw[pos + 1..].trim()
         } else {
             ""
         }
@@ -539,22 +549,40 @@ fn format_h3_scene_prompt(
         };
         sp_val.to_string()
     } else {
-        "Crisp mechanical keyboard typing and subtle, clean mouse clicks in a quiet, modern ambient workspace.".to_string()
+        match cut_kind {
+            CutKind::Product => "Crisp mechanical keyboard typing and subtle, clean mouse clicks in a quiet, modern ambient workspace.".to_string(),
+            CutKind::Mood => "Subtle, natural ambient room tone matching the visual atmosphere.".to_string(),
+        }
     };
 
-    // music 部分の特定・補完
+    // music 部分の特定・補完 (spec 02 Phase 1: ボーカルなしでナレーションを邪魔しない)
     let final_music = if let Some(m_idx) = music_pos {
         let after_m = body_without_header[m_idx + music_tag.len()..].trim();
         after_m.to_string()
     } else {
         match summary.map(|s| s.visual_identity.mood.trim()).filter(|m| !m.is_empty()) {
-            Some(mood) => format!("A modern ambient track at a moderate tempo ({mood}), featuring gentle rhythmic pulses and a clean finish."),
-            None => "Modern ambient synth pads at a moderate tempo with gentle rhythmic pulses and a clean finish.".to_string(),
+            Some(mood) => format!("A modern instrumental track (no vocals) at a moderate tempo ({mood}), mixed gently under the voiceover with clean rhythmic pulses and a soft finish."),
+            None => "Modern instrumental ambient synth pads (no vocals) at a moderate tempo, mixed gently under the voiceover with clean rhythmic pulses and a soft finish.".to_string(),
         }
     };
 
+    H3Sections {
+        description: final_desc,
+        soundscape: final_soundscape,
+        music: final_music,
+    }
+}
+
+/// 単一シーンの `motion_prompt` を MiniMax H3 オムニモーダル (I2VA) 公式形式に整える (rev62)。
+fn format_h3_scene_prompt(
+    raw_prompt: &str,
+    cut_kind: CutKind,
+    summary: Option<&AnalyzedSummary>,
+) -> String {
+    let s = parse_h3_sections(raw_prompt, cut_kind, summary);
     format!(
-        "{H3_I2VA_HEADER}\n\nintegrated_multimodal_description: [Shot 1] {final_desc}\n\noverall_soundscape: {final_soundscape}\n\nnon_diegetic_music: {final_music}"
+        "{H3_I2VA_HEADER}\n\nintegrated_multimodal_description: [Shot 1] {}\n\noverall_soundscape: {}\n\nnon_diegetic_music: {}",
+        s.description, s.soundscape, s.music
     )
 }
 
@@ -884,6 +912,57 @@ A calm desk, slow pan right.
         let s0_once = s0.clone();
         format_h3_motion_prompts(&mut p, Some(&summary));
         assert_eq!(&p.scenes[0].motion_prompt, &s0_once, "2 度呼んでも二重にならない");
+    }
+
+    /// spec 02 Phase 1: ヘッダー行の直後が `\n\n` でなく単一 `\n` でも本文を捨てない。
+    #[test]
+    fn h3_formatting_preserves_body_when_header_has_single_newline() {
+        let mut p = plan();
+        p.scenes[0].cut_kind = CutKind::Product;
+        p.scenes[0].snapshot_index = Some(0);
+        // ケース 1: ヘッダー直後が単一 \n、その後ろのセクション間は \n\n
+        p.scenes[0].motion_prompt = format!(
+            "{H3_I2VA_HEADER}\nintegrated_multimodal_description: [Shot 1] Soft specular gleam glides across the window.\n\noverall_soundscape: Gentle clicks.\n\nnon_diegetic_music: Subtle synth."
+        );
+        // ケース 2: 全部単一 \n
+        p.scenes[1].cut_kind = CutKind::Mood;
+        p.scenes[1].motion_prompt = format!(
+            "{H3_I2VA_HEADER}\nintegrated_multimodal_description: [Shot 1] Mist drifts slowly and settles.\noverall_soundscape: Distant wind.\nnon_diegetic_music: N/A"
+        );
+
+        format_h3_motion_prompts(&mut p, None);
+
+        let s0 = &p.scenes[0].motion_prompt;
+        assert!(s0.contains("Soft specular gleam glides across the window."), "単一改行で本文が消えた: {s0}");
+        assert!(s0.contains("overall_soundscape: Gentle clicks."), "{s0}");
+        assert!(s0.contains("non_diegetic_music: Subtle synth."), "{s0}");
+        assert!(s0.starts_with(&format!("{H3_I2VA_HEADER}\n\nintegrated_multimodal_description:")), "{s0}");
+
+        let s1 = &p.scenes[1].motion_prompt;
+        assert!(s1.contains("Mist drifts slowly and settles."), "空行ゼロで本文が消えた: {s1}");
+        assert!(s1.contains("overall_soundscape: Distant wind."), "{s1}");
+        assert!(s1.contains("non_diegetic_music: N/A"), "{s1}");
+    }
+
+    /// spec 02 Phase 1: フォールバックの音響は product (操作音) と mood (環境音) で分け、音楽はボーカルなしにする。
+    #[test]
+    fn h3_fallback_soundscape_differs_by_cut_kind_and_music_is_instrumental() {
+        let mut p = plan();
+        p.scenes[0].cut_kind = CutKind::Product;
+        p.scenes[0].snapshot_index = Some(0);
+        p.scenes[0].motion_prompt = "The camera pushes in slowly.".into();
+        p.scenes[1].cut_kind = CutKind::Mood;
+        p.scenes[1].motion_prompt = "Morning sunlight moves across a desk.".into();
+
+        format_h3_motion_prompts(&mut p, None);
+
+        let prod_sp = p.scenes[0].motion_prompt.split("overall_soundscape:").nth(1).unwrap().split("non_diegetic_music:").next().unwrap();
+        let mood_sp = p.scenes[1].motion_prompt.split("overall_soundscape:").nth(1).unwrap().split("non_diegetic_music:").next().unwrap();
+        let prod_music = p.scenes[0].motion_prompt.split("non_diegetic_music:").nth(1).unwrap();
+
+        assert!(prod_sp.to_lowercase().contains("keyboard"), "product は操作音: {prod_sp}");
+        assert!(!mood_sp.to_lowercase().contains("keyboard") && !mood_sp.to_lowercase().contains("mouse"), "mood にキーボード・マウス音を強制しない: {mood_sp}");
+        assert!(prod_music.to_lowercase().contains("instrumental") && prod_music.to_lowercase().contains("no vocals"), "BGM はボーカルなし: {prod_music}");
     }
 
     /// rev65: 2026-10-15 実データ (run 20261015-075926 scene 1)。見出しの焼き込みは OFF なのに、構成の段の LLM が
