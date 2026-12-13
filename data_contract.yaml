@@ -94,7 +94,7 @@ IsolationGuarantee:                 # **kind ごとに強さが違う**。2026-0
     not_taken: "agy 自身が案内する settings.json の permissions.allow は**触らない**。①置き場が表に出ていない (まだ存在しない) ②--settings 相当のフラグが無い ③ユーザーの global 設定を勝手に書くのは掟 (ユーザーの変更を上書きしない) に反する。将来やるならパスを確定し、**ユーザーに明示的に作らせる**流れで"
   watchdog:                         # detect_only の実装 (cli_runner::agy::tool_verdict)
     policy: "**allow リスト (既定で止める)**。deny リストにしない — 57 個のうち sed_file / multi_replace_file_content / notebook_edit / browser 系 / generate_image 等を列挙し漏らすと穴になる"
-    allowed: "view_file / list_dir / find_by_name / grep_search (読み取り 4 種) + finish (副作用の無い完了合図。**tool event としては未観測**で、外すと正常な run を殺す恐れがあるため入れてある — live で要確認)"
+    allowed: "view_file / read_file / list_dir / find_by_name / grep_search (読み取り系。agy 1.5.7 は init.tools で view_file と名乗りつつ step_update の tool_name に read_file を送出するため両方許可 — 2026-12-13 実測) + finish (副作用の無い完了合図。**tool event としては未観測**で、外すと正常な run を殺す恐れがあるため入れてある — live で要確認)"
     action: "許可外の tool event を見た瞬間に early_abort → tree_kill → CliError::ToolNotAllowed"
     limit: "**`state:ACTIVE` を見た時点で、その書き込みはもう始まっている。** 検出であって予防ではない。止められるのは 2 手目以降"
     escape_visible: "**止めた時、直前のツールの失敗を進捗に出しておく** (rev48)。agy が許可外のツールへ行くのは多くの場合『許可されたツールが失敗したから』で、失敗の理由 (hook の故障・パス不在) は agy の環境側にある。ToolNotAllowed の文言は変えない — 読み取りコマンドでも『書き換えが起きた可能性』と言うのは、見張りがコマンドの中身を判定しない (できない) ため"

@@ -45,7 +45,7 @@ fn empty_success_is_an_error_and_keeps_the_plain_line() {
 /// 見張り: 読み取りは通し、書き込みは止める。
 #[test]
 fn the_watchdog_allows_reads_and_stops_writes() {
-    for t in ["view_file", "list_dir", "find_by_name", "grep_search"] {
+    for t in ["view_file", "read_file", "list_dir", "find_by_name", "grep_search"] {
         assert!(tool_is_allowed(t), "{t} は読み取りなので通すべき");
     }
     for t in ["write_to_file", "run_command", "sed_file", "multi_replace_file_content", "notebook_edit", "browser_click_element", "generate_image"] {
