@@ -76,8 +76,12 @@ cd app && npx vitest run && npm run build    # frontend の単体テストと型
 cd app/src-tauri && cargo test && cargo clippy   # backend (独立 workspace)
 ```
 
-## 現状 (2026-10-15)
+## 現状 (2026-12-13)
 
+- **2026-12-13 の着地 (main、配布物には未搭載・ユーザー実機検証済み)**:
+  - **spec 02 Phase 1〜3 (MiniMax H3 拡張)**: ①I2VA 公式ガイド完全準拠改善 (人物なしカットの `No person appears on screen, and no visible lips move.`、`<d>` の逐語保持・`(S1)` 声質統一、`product`/`mood` 別の `overall_soundscape`・無ボーカル BGM、カットの終わり方復活、`format_h3_scene_prompt` の単一改行ヘッダーでの本文消失バグ修正。H3 プロンプト上限 7,000 字を確認) ②**FL2VA (始点+終点 2 枚)** ペア出力 (`promo_core::h3::build_fl2va_transition` / `app/src/h3.ts` / シーンカードの「次と繋ぐ (FL2VA)」ボタン・適合度バッジ、契約 `H3Fl2vaTransition`) ③**15 秒マルチショット (Ref2VA)** 実験出力 (`build_multishot_chunks` / ツールバー直下の折りたたみ実験パネル、契約 `H3MultishotChunk`)。いずれも `promo.json` 非変更・LLM 追加費用ゼロ。
+  - **UI デザイン刷新 + 左ペイン横スクロール防止**: 同心円角丸 (パネル 18px → カード 16px → 入力・ボタン 10px → 小ボタン 8px / ステータスチップのみピル型)、タイポグラフィ倍率調律 (`--fs-scale: 1.06` / `--fs-scale-heading: 1.22`)、タイトルバーの丸角化 (44px)、3 ペインのサーフェス階層、シーンカードの黄金比 2 列 (`minmax(0, 1.618fr) minmax(240px, 1fr)`) と操作ボタン整列、左ペインの長いパス折り返し (`overflow-wrap: anywhere` / `overflow-x: hidden`)。
+  - **`agy 1.5.7` の `read_file` 対応**: `agy 1.5.7` は `init.tools` で `view_file` と名乗りつつ `step_update` の `tool_name` に `read_file` を送出するため、`AGY_ALLOWED_TOOLS` と `AGY_TOOL_GUIDANCE` に `read_file` を追加 (契約 `IsolationGuarantee.watchdog.allowed`)。ユーザー実機で通過を確認。
 - **`v0.1.4` (2026-10-15、ユーザーがタグ、9fcfa09 = rev54〜66)**: CI の macOS が backend のテスト 1 本で落ちた — テストの一時フォルダを時刻だけで名付けていて、macOS (SystemTime はマイクロ秒単位) で並べたテストが同じフォルダを共有した。
   失敗したジョブだけ再実行 (ユーザー判断) → **3 OS green (run 38714888559 attempt 2)、Release は draft で 7 点**、ログで Signing → Notarizing Accepted → Stapling を確認。名前の修正は rev67 (タグの後のコミット)。
   **ユーザーが publish (10:20 UTC)** → tap の cask を 0.1.4 に (tap `48f9db4`、sha256 = Release API の dmg の digest、URL 200)。verify-cask (run 38719707173) で **`spctl` = `accepted` / `source=Notarized Developer ID`**。
@@ -155,7 +159,7 @@ cd app/src-tauri && cargo test && cargo clippy   # backend (独立 workspace)
   (書いてあるのに入らない、を避ける)。次の版は `wingetcreate update Outcasts.AppPromoVideo --version <V> --urls <MSI URL>` →
   ローカル生成 → `InstallerLocale` が混ざっていたら消す → `wingetcreate submit --token "$(gh auth token)"`。提出前に
   `gh repo sync betyourluck/winget-pkgs --source microsoft/winget-pkgs --branch master`。
-- **spec 01 は Phase 0〜E 着地、rev67 まで反映済み (rev27〜29 は試行)。** crates 213 green / vitest 155 / backend 33 green・clippy clean。
+- **spec 01 は Phase 0〜E 着地、rev67 まで反映済み (rev27〜29 は試行)。spec 02 は Phase 1〜3 着地 (2026-12-13)。** crates 222 green / vitest 157 / backend 33 green・両 clippy clean・`check_data_contract.py` OK (39 ブロック)。
 - **配布ビルドの Windows で子プロセスのコンソールの窓を出さない** (rev56、ユーザー報告: v0.1.2 の exe で「claude」の空の窓)。
   起動を `cli_runner::no_window` に一本化し、付け忘れはテストが落とす。**窓が出ないことは次の配布物でユーザーが確認する** (dev では症状が出ない)。
 - **`scenes.md` はいつも `promo.json` と揃えて書く** (rev54、`pipeline::export::write_run_files`)。表の snapshot 番号は合成が実際に貼るもの
@@ -274,12 +278,10 @@ backend 由来のログ・エラーの文言は日本語のまま。
 `history.md` の同日エントリ (特に「`画像: off` と `参照画像を生成` が別ペインに離れている」は見本が無くても直せる)。
 シーン編集ダイアログも同日に見た (rev23 / rev24 のユーザー目視。観察 2 点は `history.md`)。
 
-**次の候補** (2026-10-15 更新): **v0.1.4 の Windows の exe でコンソールの窓が出ないことをユーザーが確かめる** (rev56 が乗った最初の配布物。dev では症状が出ない) /
+**次の候補** (2026-12-13 更新): **spec 02 Phase 4 — MiniMax H3 実機での比較検証** (①I2VA Phase 1 適用後 ②FL2VA ペア ③15 秒マルチショット Ref2VA の UI 文字保持率と品質比較、ユーザー手元) /
+**v0.1.4 の Windows の exe でコンソールの窓が出ないことをユーザーが確かめる** (rev56 が乗った最初の配布物。dev では症状が出ない) /
 winget の 0.1.4 (PR #453254) のマージを待つ (マージされたら `winget show` で 0.1.4 を見る) /
-rev58〜65 の構成 (H3 の I2VA 形式・4 秒以上・見出しの引用は焼いた時だけ) で H3 の動画が良くなったかの見比べ (ユーザーの手元) /
-**rev62 の残り 4 点** (spec 01 rev65 の接地の限界): ナレーションがコピー文の言い換えになる / 人物のいない画面のカットに `lips remain closed` / 1 シーン約 1,400 字 (H3 の上限は未確認) /
-アライメント行の後に空行が無いと `format_h3_scene_prompt` が本文を捨てる (コードを読んで分かった。テスト未作成) /
-rev63 (agy に読み取りツールを名指す) の効き目 — live 1 回だけ / rev67 (一時フォルダ) が macOS の CI で効いたかは次のタグで見る /
+rev63 (agy に読み取りツールを名指す) の効き目 / rev67 (一時フォルダ) が macOS の CI で効いたかは次のタグで見る /
 見出しの焼き込みが OFF になっていたのが意図か (ユーザー。焼きたいなら設定のスイッチ) /
 
 Qiita 記事 (`docs/qiita_apppromovideo.md`) のスクショ 11 枚 (ユーザーが撮る。`📸 TODO` の置き場所) /
@@ -294,7 +296,7 @@ rev14 のコミット `5929f93` に巻き込んだ。実害は無いが粒度が
 
 ## 再開の手順
 
-1. `cargo test --workspace` (213 green) と `cd app && npx vitest run && npm run build` (155 green) で足場を確認。**並べて走らせるなら絶対パス** (cwd が `app/src-tauri` に残る事故を 4 回踏んだ)。
+1. `cargo test --workspace` (222 green) と `cd app && npx vitest run && npm run build` (157 green) で足場を確認。**並べて走らせるなら絶対パス** (cwd が `app/src-tauri` に残る事故を 4 回踏んだ)。
    `cd /abs && …` は**そのコマンド**を守るだけで、ずれた cwd は次のコマンドへ残る — **並べる全部に `cd` を書く** (2026-09-14)。
    同日、この処方を書いた**後にも** `cd` の書き忘れで 3 回空振りした (vitest 2 回・backend の Red 1 回。どれも「0 本選ばれた / 何も出ない」で、落ちたようには見えない)。
    **送る前に、並べた各コマンドの先頭が `cd /abs &&` かを見る。** 出力が空・0 本の時は、結果ではなく cwd を疑う。

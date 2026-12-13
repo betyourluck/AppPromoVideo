@@ -1482,3 +1482,61 @@ winget 0.1.1 (PR #434054) は 10-09 にマージ済みだった (ユーザー)�
 版番号 3 か所 + Cargo.lock を 0.1.4 に。README 英日に「インストール」の節 (Releases / winget / Homebrew) を足した — それまで README に入れ方が 1 つも無かった。winget show で 0.1.1 がカタログにあることを確認。
 v0.1.3 の draft の Release を削除 (ユーザー)。タグ v0.1.3 は残した。公開されている版は v0.1.1 / v0.1.2 / v0.1.4。
 /sleep 前に CLAUDE.md の「次の候補」を更新 (v0.1.4 で rev56 の確認 / winget 0.1.4 のマージ待ち / rev62 の残り 4 点 / rev63・rev67 の効き目 / 見出しの焼き込み OFF の意図)。
+
+
+## 2026-12-13 — spec 02 作成・Phase 1 着地 (MiniMax H3 I2VA 公式準拠改善 + ヘッダー分離バグ修正)
+
+ユーザー依頼で 2026-12 時点の MiniMax 動画生成モデルおよび公式プロンプトガイド (`MiniMax-AI/MiniMax-H3` の `VIDEO_PROMPT_WRITING_GUIDE_base_en.md` / `VIDEO_PROMPT_WRITING_GUIDE_ref_en.md`) を再調査。
+最新動画モデルは引き続き MiniMax H3 (プロンプト上限 7,000 字、Hailuo 2.3/02 Web UI は 2,000 字)。
+拡張案を `specs/02_minimax_h3_extensions.md` にまとめ、ユーザー決定 (Phase ずつ着地 / Track 2 FL2VA はシーンカードにボタン配置・案 A / Track 3 15 秒マルチショットは Ref2VA 形式・案 A) を反映して Phase 1 を実施。
+
+- `data_contract.yaml` (`Scene.motion_prompt`) を更新して凍結 (`check_data_contract.py` OK)。
+- PoC 3 本で Red を観測 (`h3_formatting_preserves_body_when_header_has_single_newline` / `h3_fallback_soundscape_differs_by_cut_kind_and_music_is_instrumental` / `scene_prompt_follows_h3_phase1_voiceover_soundscape_and_ending_rules`)。
+- `promo_core::plan::format_h3_scene_prompt`: ヘッダー分離を `\n\n` から単一 `\n` 対応へ修正 (本文消失バグの解消)、フォールバック音響を `product` (操作音) / `mood` (環境音) で分離、フォールバック BGM を無ボーカル (`instrumental`, `no vocals`) に統一。
+- `promo_core::prompts::scene_prompt`: 人物なしカットのボイスオーバー表現 (`No person appears on screen, and no visible lips move.`)、`<d>` の逐語保持 (`verbatim`)、話者 `(S1)` の声質統一、カットの終わり方 (`ending state`)、`mood` 音響の `N/A` 許可、無ボーカル BGM の指示を追加。
+- `cargo test --workspace` 全通過 (promo_core 71 → 74 / workspace 216 passed)、`cargo clippy --workspace --all-targets` clean。
+- 接地の限界: H3 での実際の動画生成比較はユーザー手元 (費用発生)。
+
+
+## 2026-12-13 (続) — spec 02 Phase 2 着地 (MiniMax H3 FL2VA 始点+終点 2 枚ペア出力)
+
+ユーザー指示で Phase 2 に着手。既存の `PromoJson` から LLM 追加費用ゼロで FL2VA プロンプトを導出する機構を実装。
+
+- `data_contract.yaml` に `H3Fl2vaTransition` を追加・凍結 (`check_data_contract.py` OK、38 ブロック)。
+- `promo_core::plan::parse_h3_sections` へ H3 3 大フィールド抽出を共通化し、`promo_core::h3` を新設 (`Fl2vaSuitability` / `H3Fl2vaTransition` / `fl2va_suitability` / `build_fl2va_prompt` / `build_fl2va_transition`)。Rust PoC 3 本で Red → Green (promo_core 74 → 77)。
+- `app/src-tauri/src/lib.rs` に Tauri コマンド `build_fl2va_transition` を登録 (プロンプト生成は Rust が唯一の正本)。
+- フロントエンド: `app/src/h3.ts` (`fl2vaSuitability`、Rust と対の 6 ケース + `plate_overrides` を `h3.test.ts` で Red → Green)、`app/src/i18n.ts` (3 言語 7 キー追加)、`app/src/components/ScenePanel.vue` (各シーンカード末尾に案 A の「次と繋ぐ (FL2VA)」ボタン・適合度バッジ・画像ファイル名ペアを配置)。
+- 検証: `cargo test --workspace` (219 passed) / `app/src-tauri` `cargo test` (33 passed) / 両 clippy clean / `vitest` (25 files, 156 passed) / `vue-tsc && vite build` green。
+- 接地の限界: 画面の実機目視と MiniMax H3 での FL2VA 生成品質比較はユーザー手元待ち。
+
+
+## 2026-12-13 (続) — spec 02 Phase 3 着地 (MiniMax H3 15 秒マルチショット Ref2VA 実験出力)
+
+ユーザー指示で Phase 3 に着手。既存の `PromoJson` から LLM 追加費用ゼロで 15 秒・最大 9 枚参照の Ref2VA プロンプトをチャンク分割して導出する実験機能を実装。
+
+- `data_contract.yaml` に `H3MultishotChunk` を追加・凍結 (`check_data_contract.py` OK、39 ブロック)。
+- `promo_core::h3`: `H3_PROMPT_CHAR_LIMIT (=7000)` / `H3MultishotChunk` / `build_multishot_chunks` を実装。15 秒・9 枚上限での貪欲チャンク分割、累積タイムスタンプ (`00:00.000`, `00:05.000`, ...)、Shot 番号に合わせた `<Picture k>` への置換、Ref2VA 6 ブロック出力、未生成画像シーンの検出、7,000 字上限検算。Rust PoC 3 本で Red → Green (`promo_core` 77 → 80)。
+- `app/src-tauri/src/lib.rs`: Tauri コマンド `build_multishot_chunks` を登録 (プロンプト生成は Rust が唯一の正本)。
+- フロントエンド: `app/src/h3.ts` (`H3MultishotChunk` 型・`formatPictureOrder`・`sceneRangeLabel`、テストは実装と同時追加で Red 未観測)、`app/src/i18n.ts` (3 言語 10 キー追加)、`app/src/components/ScenePanel.vue` (ツールバー直下に折りたたみ `<details>` で実験パネルを配置。開いている時のみ Rust 正本から導出)。途中 `cssTokens.test.ts` が未定義トークン `--fw-semibold` を検出し、`--fw-bold` へ修正。
+- 検証: `cargo test --workspace` (222 passed) / `app/src-tauri` `cargo test` (33 passed) / 両 clippy clean / `vitest` (25 files, 157 passed) / `vue-tsc && vite build` green。
+- 接地の限界: 実画面の目視および MiniMax H3 での Ref2VA 実生成比較 (Phase 4) はユーザー手元待ち。
+
+
+## 2026-12-13 (続) — UI デザイン刷新 (脱・カクカク化 / 同心円角丸・黄金比・サーフェス階層)
+
+ユーザー要望「デザインがちょっとカクカクな印象を与えて、あまり良くできたアプリのように見えない。綺麗に比率なども考えたデザインに UI を変えてください」。
+
+- `app/src/assets/main.css`: タイポグラフィ倍率を `--fs-scale: 1.06` / `--fs-scale-heading: 1.22` に調律し、箱と文字の余白比率を回復。同心円角丸システム (パネル 18px → カード 16px → 入力・ボタン 10px → 小ボタン 8px / ステータスチップのみピル型 9999px) でボタンとバッジの視覚言語を分離。ダーク・ライト両テーマに繊細なヘアラインボーダーと `--inset-highlight` を追加。
+- `app/src/components/TitleBar.vue`: 高さ 44px へ広げ、アプリ側アイコンボタンとウィンドウ操作ボタンを独立した丸角ボタン (`border-radius: var(--radius-sm)`) に変更。
+- `app/src/App.vue` / `InputPane.vue` / `LogPanel.vue`: 3 ペインのぶつ切り罫線を廃し、左右ペインを淡い角丸サーフェス、ログ領域を凹みサーフェスに整理 (`bodyColumns` の契約は不変)。
+- `app/src/components/ScenePanel.vue`: シーンカードの 2 列を黄金比 (`minmax(0, 1.618fr) minmax(240px, 1fr)`) に変更し、操作ボタン群を `.scene-actions` 内の正方形アイコンボタン (`icon-only small`) へ整列、ツールバーをカード状のサーフェスに統一。
+- 検証: `vitest` 25 ファイル / 157 passed (`cssTokens` / `logPane` / `tourTargets` / `desktopGuards` 含む)、`vue-tsc && vite build` green。
+- 接地の限界: 実画面の視覚的な最終確認はユーザー手元 (`npm run tauri dev`) 待ち。
+
+
+## 2026-12-13 (続) — 左ペイン横スクロール防止 / agy 1.5.7 の `read_file` を許可リストに追加
+
+- 左ペインのエラー文 (長い Windows パス) がはみ出して横スクロールバーが出る問題を修正 (`InputPane.vue` に `.error-text` で `overflow-wrap: anywhere`、`App.vue` `.left` に `overflow-x: hidden`)。ユーザー実画面で解消を確認。
+- ユーザー実機 (`agy 1.5.7`) で `read_file` が見張りに停止された件: 生ログ (`20261213-081205-35216.jsonl`) を確認したところ、`init.tools` は `view_file` と名乗りつつ実際の `step_update` の `tool_name` に `read_file` を送出していた。
+- `data_contract.yaml` (`IsolationGuarantee.watchdog.allowed`) を更新 (`check_data_contract.py` OK)。`crates/cli_runner/tests/agy.rs` で Red を観測 → `crates/cli_runner/src/agy.rs` の `AGY_ALLOWED_TOOLS` と `AGY_TOOL_GUIDANCE` に `read_file` を追加 → `cargo test -p cli_runner` (54 passed)・`clippy` clean。
+- 2026-12-13 ユーザー実機検証完了を確認し、`CLAUDE.md`・`specs/02_minimax_h3_extensions.md` の台帳を最新状態へ同期。
