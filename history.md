@@ -1540,3 +1540,15 @@ v0.1.3 の draft の Release を削除 (ユーザー)。タグ v0.1.3 は残し�
 - ユーザー実機 (`agy 1.5.7`) で `read_file` が見張りに停止された件: 生ログ (`20261213-081205-35216.jsonl`) を確認したところ、`init.tools` は `view_file` と名乗りつつ実際の `step_update` の `tool_name` に `read_file` を送出していた。
 - `data_contract.yaml` (`IsolationGuarantee.watchdog.allowed`) を更新 (`check_data_contract.py` OK)。`crates/cli_runner/tests/agy.rs` で Red を観測 → `crates/cli_runner/src/agy.rs` の `AGY_ALLOWED_TOOLS` と `AGY_TOOL_GUIDANCE` に `read_file` を追加 → `cargo test -p cli_runner` (54 passed)・`clippy` clean。
 - 2026-12-13 ユーザー実機検証完了を確認し、`CLAUDE.md`・`specs/02_minimax_h3_extensions.md` の台帳を最新状態へ同期。
+
+
+## 2026-12-13 (続) — v0.2.0 の配布 (Release / Homebrew / winget)
+
+ユーザーがタグ `v0.2.0` (ae2e0cb) を push。その前に 12-13 の作業を 4 コミットに分けて push した (fc6fb01 agy / c8e9cdc spec 02 / ae14341 UI / ae2e0cb 台帳)。
+spec 02 と UI が混ざっていた ScenePanel.vue はスタイルの 1 hunk を行単位で書き分け、H3 だけの index を一時フォルダへ書き出して vitest 157 / build が通ることを確かめてからコミットした。
+
+- CI (run 49106373744) は初回で 3 OS green。macOS は Signing → Notarizing Accepted → Stapling。v0.1.4 で macOS の backend テストを落とした一時フォルダの衝突 (rev67 で修正) は今回出なかった (観測 1 回)。
+- リリースノート (英日) を書いて publish (12:05 UTC)。dmg / MSI の URL は 200。
+- Homebrew: cask を 0.2.0 に (tap 94f7d70、sha256 = Release API の dmg の digest)。verify-cask (run 49107411821) で spctl accepted / source=Notarized Developer ID、brew audit 通過。
+- winget: 0.1.4 の PR #453254 は 10-15 にマージ済みだった。0.2.0 を PR #505297 で申請。ProductCode {F6EAA8B2-3A86-44C8-9CA7-EC89813359C7} は MSI の COM で読み、sha256 は digest と一致。wingetcreate update が今回も locale に Documentations: Wiki を足したので消してから validate → submit。
+- 版番号 3 か所 + Cargo.lock を 0.2.0 に (タグの後)。

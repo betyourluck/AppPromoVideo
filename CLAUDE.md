@@ -78,10 +78,15 @@ cd app/src-tauri && cargo test && cargo clippy   # backend (独立 workspace)
 
 ## 現状 (2026-12-13)
 
-- **2026-12-13 の着地 (main、配布物には未搭載・ユーザー実機検証済み)**:
+- **2026-12-13 の着地 (`v0.2.0` で配布・ユーザー実機検証済み)**:
   - **spec 02 Phase 1〜3 (MiniMax H3 拡張)**: ①I2VA 公式ガイド完全準拠改善 (人物なしカットの `No person appears on screen, and no visible lips move.`、`<d>` の逐語保持・`(S1)` 声質統一、`product`/`mood` 別の `overall_soundscape`・無ボーカル BGM、カットの終わり方復活、`format_h3_scene_prompt` の単一改行ヘッダーでの本文消失バグ修正。H3 プロンプト上限 7,000 字を確認) ②**FL2VA (始点+終点 2 枚)** ペア出力 (`promo_core::h3::build_fl2va_transition` / `app/src/h3.ts` / シーンカードの「次と繋ぐ (FL2VA)」ボタン・適合度バッジ、契約 `H3Fl2vaTransition`) ③**15 秒マルチショット (Ref2VA)** 実験出力 (`build_multishot_chunks` / ツールバー直下の折りたたみ実験パネル、契約 `H3MultishotChunk`)。いずれも `promo.json` 非変更・LLM 追加費用ゼロ。
   - **UI デザイン刷新 + 左ペイン横スクロール防止**: 同心円角丸 (パネル 18px → カード 16px → 入力・ボタン 10px → 小ボタン 8px / ステータスチップのみピル型)、タイポグラフィ倍率調律 (`--fs-scale: 1.06` / `--fs-scale-heading: 1.22`)、タイトルバーの丸角化 (44px)、3 ペインのサーフェス階層、シーンカードの黄金比 2 列 (`minmax(0, 1.618fr) minmax(240px, 1fr)`) と操作ボタン整列、左ペインの長いパス折り返し (`overflow-wrap: anywhere` / `overflow-x: hidden`)。
   - **`agy 1.5.7` の `read_file` 対応**: `agy 1.5.7` は `init.tools` で `view_file` と名乗りつつ `step_update` の `tool_name` に `read_file` を送出するため、`AGY_ALLOWED_TOOLS` と `AGY_TOOL_GUIDANCE` に `read_file` を追加 (契約 `IsolationGuarantee.watchdog.allowed`)。ユーザー実機で通過を確認。
+- **`v0.2.0` (2026-12-13、ユーザーがタグ、ae2e0cb = rev67 + spec 02 Phase 1〜3 + UI 刷新 + agy `read_file`)**: CI は**初回で 3 OS green** (run 49106373744。rev67 の一時フォルダの修正後、macOS の backend テストが 1 回で通った)。
+  Release に 7 点、ログで Signing → Notarizing Accepted → Stapling を確認。リリースノート (英日) を書いて publish (12:05 UTC)。
+  cask を 0.2.0 に (tap `94f7d70`、sha256 = Release API の dmg の digest)。verify-cask (run 49107411821) で **`spctl` = `accepted` / `source=Notarized Developer ID`**、`brew audit` も通過。
+  winget は [PR #505297](https://github.com/microsoft/winget-pkgs/pull/505297) で申請 (ProductCode `{F6EAA8B2-3A86-44C8-9CA7-EC89813359C7}` を MSI の COM で読み、sha256 は digest と一致、`InstallerLocale` 無し、`Documentations: Wiki` は消してから submit)。
+  版番号 3 か所 + `Cargo.lock` は**タグの後に** 0.2.0 へ (配布物は CI の `Sync app version to tag` で 0.2.0)。
 - **`v0.1.4` (2026-10-15、ユーザーがタグ、9fcfa09 = rev54〜66)**: CI の macOS が backend のテスト 1 本で落ちた — テストの一時フォルダを時刻だけで名付けていて、macOS (SystemTime はマイクロ秒単位) で並べたテストが同じフォルダを共有した。
   失敗したジョブだけ再実行 (ユーザー判断) → **3 OS green (run 38714888559 attempt 2)、Release は draft で 7 点**、ログで Signing → Notarizing Accepted → Stapling を確認。名前の修正は rev67 (タグの後のコミット)。
   **ユーザーが publish (10:20 UTC)** → tap の cask を 0.1.4 に (tap `48f9db4`、sha256 = Release API の dmg の digest、URL 200)。verify-cask (run 38719707173) で **`spctl` = `accepted` / `source=Notarized Developer ID`**。
@@ -120,7 +125,7 @@ cd app/src-tauri && cargo test && cargo clippy   # backend (独立 workspace)
   winget は PR #434054 (0.1.1) のマージ後に `wingetcreate update`。版番号 3 か所 + `Cargo.lock` は**タグの後に**上げた —
   配布物は CI の `Sync app version to tag` が `tauri.conf.json` をタグに揃えるので 0.1.2 で出ている。
   次のタグを打つ時の手順: 版番号 → タグ `vX.Y.Z` → CI (draft、3 OS) → 説明を確認 → publish → tap の `version` / `sha256` (Release API の `digest`) → `wingetcreate update` (マージ後)。
-- **rev54〜66 は v0.1.4 (publish 済み)、rev67 (テストのみ) は main にあるが配布物には乗っていない** (v0.1.2 は rev53 まで)。次のタグで乗る — rev56 (コンソールの窓) はその配布物で確かめる。
+- **rev54〜66 は v0.1.4、rev67 と 2026-12-13 の着地は v0.2.0 (どちらも publish 済み)** (v0.1.2 は rev53 まで)。rev56 (コンソールの窓) は v0.1.4 以降の配布物で確かめる。
 - **はめ込みの大きさは等倍で頭打ち、越えるのは人がつまみを動かした時だけ** (rev57、2026-10-03 ユーザー報告「0.70 以上拡大できない」)。
   つまみは実効の大きさを指し、等倍に目盛り、越えた分は「拡大 (ぼやける)」(`PlateOverride.allow_upscale`、等倍は `compose::native_screen_ratio`)。
   フラグの無い以前の run は焼き直しても変わらない。**Tauri の実画面でユーザーが確認済み (2026-10-03)。**
@@ -129,12 +134,12 @@ cd app/src-tauri && cargo test && cargo clippy   # backend (独立 workspace)
   **1 シーンは 4〜10 秒** (rev59、H3 の最短 4 秒に合わせた。15 秒は 3 シーン)。1 本に複数の拍を入れる H3 の作法には寄せていない (ユーザー判断「A」)。
 - **非同期に登録するリスナーは `asyncListener.ts::disposableListener` で部品の寿命に結ぶ** (rev60、ドロップ 1 回が 4 枚になった)。
   登録の途中で外された時に外し損ねない。スナップショットの追加は await の後にも重複を見る。進捗ログのリスナーは登録中の印を await の前に立てる (rev61)。
-- **winget は 0.1.1 が入った (PR #434054、2026-10-09 マージ)。0.1.4 は PR #453254 で申請中。** README 英日の「インストール」の節に winget と Homebrew を書いた (2026-10-15。winget は審査で最新より遅れることがある、と添えた)。版番号 3 か所 + `Cargo.lock` は 0.1.4 (`app/package-lock.json` は以前から 0.1.0 のまま — 前回も触っていない)。
+- **winget は 0.1.1 (PR #434054、2026-10-09 マージ) と 0.1.4 (PR #453254、2026-10-15 マージ) が入った。0.2.0 は PR #505297 で申請中 (2026-12-13)。** README 英日の「インストール」の節に winget と Homebrew を書いた (2026-10-15。winget は審査で最新より遅れることがある、と添えた)。版番号 3 か所 + `Cargo.lock` は 0.2.0 (`app/package-lock.json` は以前から 0.1.0 のまま — 今回も触っていない)。
 
 - **公開した (2026-09-13)。** MIT (`LICENSE`)、`origin` は public。`v0.1.0` のタグで CI が**初回から 3 OS とも green**、
   Release に installer 7 点 (exe / msi / deb / rpm / AppImage / dmg / app.tar.gz)。
   **配布物の性質**: ①**`v0.1.0` の macOS は未署名・未公証**だったので、その Release (draft) は削除した (2026-09-13 ユーザー。
-  タグは残す — タグは履歴、Release は配布物)。**公開されている版は `v0.1.1` と `v0.1.2`** (2026-09-14 時点)。
+  タグは残す — タグは履歴、Release は配布物)。**公開されている版は `v0.1.1` / `v0.1.2` / `v0.1.4` / `v0.2.0`** (2026-12-13 時点。v0.1.3 の Release は削除)。
   ②**macOS は aarch64 のみ** (`macos-latest` が arm ランナー。Intel Mac は対象外)。後から「なぜ動かない」と聞かれる種類なので、
   Release の説明に書いておくこと。③**`Upload artifacts` は置かない** — Release Assets が正 (Fuseforks と同じ。理由は `build.yml` のコメント)。
 - **`v0.1.1` (2026-09-13) = macOS の署名と公証が通った最初の版。** Release は draft、7 点。CI ログで
@@ -146,7 +151,7 @@ cd app/src-tauri && cargo test && cargo clippy   # backend (独立 workspace)
   **タグは `X.Y.Z` の形で打つ** — `v0.1.1-` (末尾ハイフン) は semver でなく、以前は cargo test を終えた後の build で 3 OS 一斉に落ちた。
   今は Extract の段で拒む (failures.md 2026-09-13)。
 - **Homebrew で入る (2026-09-13)**: `brew install --cask betyourluck/tap/apppromovideo` (完全修飾名は省略できない)。
-  cask は `D:/Github/homebrew-tap/Casks/apppromovideo.rb` (v0.1.1 から。v0.1.0 は未署名なので載せない。**今は 0.1.2** — 2026-09-14)。
+  cask は `D:/Github/homebrew-tap/Casks/apppromovideo.rb` (v0.1.1 から。v0.1.0 は未署名なので載せない。**今は 0.2.0** — 2026-12-13)。
   tap の `verify-cask.yml` を実機 (macos-latest) で回し、**`spctl -a -vv` が `accepted / source=Notarized Developer ID`** —
   これだけが「Gatekeeper が実際に受け入れる」の証拠 (codesign と stapler は構造物の主張)。
   **新版を出したら cask の `version` と `sha256` (Release API の `digest`) を更新する** — Fuseforks / Lorekeel と同じ手順で、
@@ -279,9 +284,9 @@ backend 由来のログ・エラーの文言は日本語のまま。
 シーン編集ダイアログも同日に見た (rev23 / rev24 のユーザー目視。観察 2 点は `history.md`)。
 
 **次の候補** (2026-12-13 更新): **spec 02 Phase 4 — MiniMax H3 実機での比較検証** (①I2VA Phase 1 適用後 ②FL2VA ペア ③15 秒マルチショット Ref2VA の UI 文字保持率と品質比較、ユーザー手元) /
-**v0.1.4 の Windows の exe でコンソールの窓が出ないことをユーザーが確かめる** (rev56 が乗った最初の配布物。dev では症状が出ない) /
-winget の 0.1.4 (PR #453254) のマージを待つ (マージされたら `winget show` で 0.1.4 を見る) /
-rev63 (agy に読み取りツールを名指す) の効き目 / rev67 (一時フォルダ) が macOS の CI で効いたかは次のタグで見る /
+**v0.1.4 以降の Windows の exe でコンソールの窓が出ないことをユーザーが確かめる** (rev56。dev では症状が出ない) /
+winget の 0.2.0 (PR #505297) のマージを待つ (マージされたら `winget show Outcasts.AppPromoVideo` で 0.2.0 を見る) /
+rev63 (agy に読み取りツールを名指す) の効き目 (rev67 は v0.2.0 の macOS の CI が 1 回で通った — 観測 1 回) /
 見出しの焼き込みが OFF になっていたのが意図か (ユーザー。焼きたいなら設定のスイッチ) /
 
 Qiita 記事 (`docs/qiita_apppromovideo.md`) のスクショ 11 枚 (ユーザーが撮る。`📸 TODO` の置き場所) /
