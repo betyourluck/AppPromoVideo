@@ -125,27 +125,32 @@ onMounted(() => {
   min-height: 0;
   display: grid;
   /* 列は logPane.ts の bodyColumns (右ペインの出し入れ、rev66) — style 属性で渡す。 */
-  gap: 16px;
-  padding: 12px 16px;
+  gap: 14px;
+  padding: 14px 16px 16px;
 }
 .left {
   min-height: 0;
-  overflow: auto;
-  padding-right: 16px;
-  border-right: 1px solid rgb(var(--line));
+  overflow-y: auto;
+  overflow-x: hidden;
+  background: rgb(var(--panel) / 0.58);
+  border: 1px solid rgb(var(--line) / 0.55);
+  border-radius: var(--panel-radius);
+  box-shadow: var(--shadow-sm);
 }
 .center {
   min-height: 0;
   overflow: auto;
+  padding: 0 2px;
 }
 .right {
   min-height: 0;
   overflow: auto;
+  background: rgb(var(--panel) / 0.45);
+  border: 1px solid rgb(var(--line) / 0.5);
+  border-radius: var(--panel-radius);
 }
 /*
- * rev27: 3 つの列 (入力 / 結果 / 進捗) は枠を持たない (ユーザー「枠をなくしてみたい」)。
- * `.panel` はダイアログ (シーン編集 / メッセージボックス) でも使うので共通の定義は変えず、
- * 列の直下だけを平らにする。子の root が複数でも届くように :deep で書く。
+ * 列直下の `.panel` は外側のペインサーフェスに委ねて二重枠を防ぐ。
  */
 .left > :deep(.panel),
 .center > :deep(.panel),
@@ -153,5 +158,9 @@ onMounted(() => {
   background: transparent;
   border: none;
   border-radius: 0;
+  box-shadow: none;
+}
+.center > :deep(.panel) {
+  padding: 4px 6px 16px;
 }
 </style>

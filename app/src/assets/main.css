@@ -23,8 +23,8 @@
  *   `--fw-medium` (500)。`.muted` (説明文と補足) と進捗ログが使う。
  */
 :root {
-  --fs-scale: 1.25;
-  --fs-scale-heading: 1.5;
+  --fs-scale: 1.06;
+  --fs-scale-heading: 1.22;
   --fs-xs: calc(11px * var(--fs-scale));
   --fs-sm: calc(12px * var(--fs-scale));
   --fs-md: calc(13px * var(--fs-scale));
@@ -46,56 +46,57 @@
   --fs-chrome: 14px;
   --fw-chrome: 600;
 
-  /* Material 3 Shapes & Metrics */
-  --radius-xs: 4px;
+  /* 調和した角丸・余白システム (8px グリッド + 同心円角丸: パネル 18px → カード 16px → 入力/ボタン 10px → 小要素 8px) */
+  --radius-xs: 6px;
   --radius-sm: 8px;
   --radius-md: 12px;
   --radius-lg: 16px;
   --radius-xl: 20px;
-  --radius-dialog: 28px;
+  --radius-dialog: 24px;
   --radius-full: 9999px;
-  --btn-radius: var(--radius-full);
-  --btn-height: 40px;
-  --btn-height-sm: 32px;
-  --input-radius: 12px;
-  --input-height: 44px;
-  --chip-height: 32px;
-  --chip-radius: 8px;
-  --panel-radius: 20px;
-  --trans-fast: 0.15s cubic-bezier(0.4, 0, 0.2, 1);
-  --trans-normal: 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+  --btn-radius: 10px;
+  --btn-height: 36px;
+  --btn-height-sm: 30px;
+  --input-radius: 10px;
+  --input-height: 40px;
+  --chip-height: 24px;
+  --chip-radius: var(--radius-full);
+  --panel-radius: 18px;
+  --trans-fast: 0.16s cubic-bezier(0.22, 1, 0.36, 1);
+  --trans-normal: 0.26s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 :root,
 [data-theme="dark"] {
-  --bg: 15 14 20;
-  --panel: 24 22 34;
-  --panel-hover: 32 29 44;
-  --line: 52 46 72;
-  --line-subtle: 38 34 54;
-  --text: 242 238 248;
-  --muted: 154 146 172;
+  --bg: 13 13 18;
+  --panel: 21 21 30;
+  --panel-hover: 30 30 43;
+  --line: 48 48 68;
+  --line-subtle: 35 35 50;
+  --text: 242 240 248;
+  --muted: 152 148 172;
   --accent: 236 122 56;
   --accent-hover: 248 138 72;
-  --accent-gradient: linear-gradient(135deg, rgb(240 128 60), rgb(220 90 40));
-  --accent2: 138 108 242;
-  --accent2-tint: rgb(138 108 242 / 0.15);
+  --accent-gradient: linear-gradient(135deg, rgb(242 132 64), rgb(218 88 38));
+  --accent2: 142 114 246;
+  --accent2-tint: rgb(142 114 246 / 0.14);
   --warn: 235 88 88;
   --ok: 74 204 122;
-  --shadow-sm: 0 1px 3px rgb(0 0 0 / 0.25);
-  --shadow-md: 0 6px 18px rgb(0 0 0 / 0.35);
-  --shadow-lg: 0 14px 40px rgb(0 0 0 / 0.5);
+  --inset-highlight: inset 0 1px 0 rgb(255 255 255 / 0.05);
+  --shadow-sm: 0 1px 2px rgb(0 0 0 / 0.24), var(--inset-highlight);
+  --shadow-md: 0 8px 24px rgb(0 0 0 / 0.36), var(--inset-highlight);
+  --shadow-lg: 0 18px 44px rgb(0 0 0 / 0.52), var(--inset-highlight);
   --backdrop: rgb(8 7 12 / 0.65);
 }
 
 [data-theme="light"] {
-  --bg: 246 248 252;
+  --bg: 243 245 250;
   --panel: 255 255 255;
-  --panel-hover: 248 250 254;
-  --line: 220 225 236;
-  --line-subtle: 234 238 245;
-  --text: 28 32 44;
-  --muted: 104 114 132;
+  --panel-hover: 247 249 253;
+  --line: 216 222 234;
+  --line-subtle: 232 236 244;
+  --text: 24 28 40;
+  --muted: 100 110 130;
   --accent: 218 92 36;
   --accent-hover: 232 106 48;
   --accent-gradient: linear-gradient(135deg, rgb(228 102 44), rgb(204 78 28));
@@ -103,9 +104,10 @@
   --accent2-tint: rgb(106 74 216 / 0.1);
   --warn: 220 54 68;
   --ok: 36 160 82;
-  --shadow-sm: 0 1px 3px rgb(0 0 0 / 0.06);
-  --shadow-md: 0 6px 18px rgb(0 0 0 / 0.08);
-  --shadow-lg: 0 16px 36px rgb(0 0 0 / 0.12);
+  --inset-highlight: inset 0 1px 0 rgb(255 255 255 / 0.7);
+  --shadow-sm: 0 1px 3px rgb(16 24 40 / 0.05), 0 1px 2px rgb(16 24 40 / 0.03);
+  --shadow-md: 0 8px 20px rgb(16 24 40 / 0.08);
+  --shadow-lg: 0 18px 40px rgb(16 24 40 / 0.13);
   --backdrop: rgb(18 20 28 / 0.45);
 }
 
@@ -145,13 +147,13 @@ input,
 select,
 textarea {
   font-weight: var(--fw-medium);
-  background: rgb(var(--bg));
-  border: 1px solid rgb(var(--line));
+  background: rgb(var(--bg) / 0.8);
+  border: 1px solid rgb(var(--line) / 0.78);
   border-radius: var(--input-radius);
   min-height: var(--input-height);
-  padding: 9px 14px;
+  padding: 8px 12px;
   width: 100%;
-  font-size: var(--fs-xs);
+  font-size: var(--fs-sm);
   transition: border-color var(--trans-fast), box-shadow var(--trans-fast), background var(--trans-fast);
 }
 
@@ -162,9 +164,10 @@ select {
 input:focus,
 select:focus,
 textarea:focus {
-  border-color: rgb(var(--accent2));
+  border-color: rgb(var(--accent2) / 0.85);
+  background: rgb(var(--bg));
   outline: none;
-  box-shadow: 0 0 0 3px rgb(var(--accent2) / 0.25);
+  box-shadow: 0 0 0 2px rgb(var(--accent2) / 0.24);
 }
 
 /*
@@ -219,29 +222,29 @@ label.field > span {
   align-items: center;
 }
 
-/* ===== Material 3 ボタンスタイル (ピル型・ゆとりあるサイズ・心地よいフィードバック) ===== */
+/* ===== モダン・ソフト角丸ボタンスタイル (10px 角丸・繊細なハイライト・心地よいフィードバック) ===== */
 .btn {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 8px;
+  gap: 6px;
   min-height: var(--btn-height);
-  padding: 0 20px;
+  padding: 0 14px;
   background: rgb(var(--panel));
-  border: 1px solid rgb(var(--line));
+  border: 1px solid rgb(var(--line) / 0.8);
   border-radius: var(--btn-radius);
   cursor: pointer;
   white-space: nowrap;
   font-weight: var(--fw-semi);
-  font-size: var(--fs-base);
+  font-size: var(--fs-sm);
   box-shadow: var(--shadow-sm);
-  transition: all var(--trans-fast);
+  transition: background var(--trans-fast), border-color var(--trans-fast), color var(--trans-fast), transform var(--trans-fast), box-shadow var(--trans-fast);
   user-select: none;
 }
 
 .btn:hover {
   background: rgb(var(--panel-hover));
-  border-color: rgb(var(--accent2) / 0.8);
+  border-color: rgb(var(--accent2) / 0.65);
   color: rgb(var(--text));
   transform: translateY(-1px);
   box-shadow: var(--shadow-md);
@@ -253,23 +256,23 @@ label.field > span {
 }
 
 .btn:disabled {
-  opacity: 0.45;
+  opacity: 0.42;
   cursor: not-allowed;
   transform: none !important;
   box-shadow: none !important;
 }
 
-/* プライマリボタン (M3 Filled Button / FAB調グラデーション) */
+/* プライマリボタン */
 .btn.primary {
   background: var(--accent-gradient, rgb(var(--accent)));
   border-color: transparent;
   color: #ffffff;
-  box-shadow: 0 2px 10px rgb(var(--accent) / 0.35);
+  box-shadow: 0 3px 12px rgb(var(--accent) / 0.3), inset 0 1px 0 rgb(255 255 255 / 0.2);
 }
 
 .btn.primary:hover {
   filter: brightness(1.06);
-  box-shadow: 0 4px 18px rgb(var(--accent) / 0.45);
+  box-shadow: 0 6px 18px rgb(var(--accent) / 0.4), inset 0 1px 0 rgb(255 255 255 / 0.25);
 }
 
 .btn.primary:active {
@@ -284,26 +287,26 @@ label.field > span {
 }
 
 .btn.danger:hover {
-  background: rgb(var(--warn) / 0.16);
-  border-color: rgb(var(--warn));
+  background: rgb(var(--warn) / 0.14);
+  border-color: rgb(var(--warn) / 0.8);
   color: rgb(var(--warn));
 }
 
-/* 小ボタン (M3 Small Button) */
+/* 小ボタン */
 .btn.small {
   min-height: var(--btn-height-sm);
-  padding: 0 14px;
-  font-size: var(--fs-sm);
-  border-radius: var(--btn-radius);
+  padding: 0 11px;
+  font-size: var(--fs-xs);
+  border-radius: var(--radius-sm);
 }
 
-/* アイコン専用ボタン (M3 Icon Button) */
+/* アイコン専用ボタン */
 .btn.icon-only {
   width: var(--btn-height);
   height: var(--btn-height);
   min-height: var(--btn-height);
   padding: 0;
-  border-radius: var(--radius-full);
+  border-radius: var(--btn-radius);
 }
 
 .btn.icon-only.small {
@@ -311,13 +314,13 @@ label.field > span {
   height: var(--btn-height-sm);
   min-height: var(--btn-height-sm);
   padding: 0;
-  border-radius: var(--radius-full);
+  border-radius: var(--radius-sm);
 }
 
-/* ===== パネル & カード (M3 Card & Surface) ===== */
+/* ===== パネル & カード ===== */
 .panel {
   background: rgb(var(--panel));
-  border: 1px solid rgb(var(--line));
+  border: 1px solid rgb(var(--line) / 0.72);
   border-radius: var(--panel-radius);
   padding: 18px;
   box-shadow: var(--shadow-sm);
@@ -354,17 +357,17 @@ label.field > span {
   font-size: var(--fs-xs);
 }
 
-/* ===== チップ (M3 Chip: 32px高さ・8px角丸) ===== */
+/* ===== チップ (ピル型ステータスバッジ: ボタンと視覚言語を分離) ===== */
 .chip {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  gap: 5px;
   min-height: var(--chip-height);
-  border: 1px solid rgb(var(--line));
+  border: 1px solid rgb(var(--line) / 0.72);
   background: rgb(var(--text) / 0.04);
   border-radius: var(--chip-radius);
-  padding: 0 12px;
-  font-size: var(--fs-sm);
+  padding: 0 10px;
+  font-size: var(--fs-xs);
   font-weight: var(--fw-medium);
   color: rgb(var(--muted));
   line-height: 1;
@@ -389,15 +392,15 @@ label.field > span {
 }
 
 pre.block {
-  background: rgb(var(--bg));
-  border: 1px solid rgb(var(--line-subtle));
+  background: rgb(var(--bg) / 0.75);
+  border: 1px solid rgb(var(--line-subtle) / 0.9);
   border-radius: var(--radius-md);
-  padding: 10px 12px;
+  padding: 12px 14px;
   font-size: var(--fs-xs);
   white-space: pre-wrap;
   word-break: break-word;
   margin: 6px 0;
-  line-height: 1.45;
+  line-height: 1.55;
 }
 
 /* ===== トースト通知 ===== */

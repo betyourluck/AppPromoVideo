@@ -401,47 +401,49 @@ function openRef(sceneId: number) {
             <span class="chip">{{ s.duration_seconds }}s</span>
             <span class="chip">{{ s.shot_type }}</span>
             <span class="copytext">{{ s.copy_text }}</span>
-            <template v-if="editingSceneId === s.scene_id">
-              <button class="btn small primary" :disabled="savingPrompts" :title="t('common.save')" @click="savePrompts(s.scene_id)">
-                <Icon :name="savingPrompts ? 'refresh' : 'check'" :size="13" />
-                <span>{{ t('common.save') }}</span>
+            <div class="scene-actions">
+              <template v-if="editingSceneId === s.scene_id">
+                <button class="btn small primary" :disabled="savingPrompts" :title="t('common.save')" @click="savePrompts(s.scene_id)">
+                  <Icon :name="savingPrompts ? 'refresh' : 'check'" :size="13" />
+                  <span>{{ t('common.save') }}</span>
+                </button>
+                <button class="btn icon-only small" :disabled="savingPrompts" :title="t('common.cancel')" @click="editingSceneId = null">
+                  <Icon name="x" :size="13" />
+                </button>
+              </template>
+              <button v-else class="btn icon-only small" :disabled="store.running" :title="t('scene.editPrompts')" @click="startEdit(s)">
+                <Icon name="edit" :size="13" />
               </button>
-              <button class="btn small" :disabled="savingPrompts" :title="t('common.cancel')" @click="editingSceneId = null">
-                <Icon name="x" :size="13" />
+              <!-- 並び替え / 複製 / 削除 (rev43)。**端と限界では押せない** — 拒否は backend にもあるが、
+                   押せるのに必ず失敗するボタンは出さない。 -->
+              <button class="btn icon-only small" :disabled="busyScene || i === 0" :title="t('scene.moveUp')" @click="edit('move_up', s.scene_id)">
+                <Icon name="chevron-up" :size="13" />
               </button>
-            </template>
-            <button v-else class="btn small" :disabled="store.running" :title="t('scene.editPrompts')" @click="startEdit(s)">
-              <Icon name="edit" :size="13" />
-            </button>
-            <!-- 並び替え / 複製 / 削除 (rev43)。**端と限界では押せない** — 拒否は backend にもあるが、
-                 押せるのに必ず失敗するボタンは出さない。 -->
-            <button class="btn small" :disabled="busyScene || i === 0" :title="t('scene.moveUp')" @click="edit('move_up', s.scene_id)">
-              <Icon name="chevron-up" :size="13" />
-            </button>
-            <button
-              class="btn small"
-              :disabled="busyScene || i === scenes.length - 1"
-              :title="t('scene.moveDown')"
-              @click="edit('move_down', s.scene_id)"
-            >
-              <Icon name="chevron-down" :size="13" />
-            </button>
-            <button class="btn small" :disabled="busyScene || scenes.length >= 8" :title="t('scene.duplicate')" @click="edit('duplicate', s.scene_id)">
-              <Icon name="plus" :size="13" />
-            </button>
-            <button class="btn small" :disabled="busyScene || scenes.length <= 3" :title="t('scene.remove')" @click="askRemove(s.scene_id)">
-              <Icon name="trash" :size="13" />
-            </button>
-            <button
-              class="btn small copy-btn"
-              :disabled="store.running"
-              :class="{ ok: copiedSceneId === s.scene_id }"
-              :title="copiedSceneId === s.scene_id ? t('scene.copiedPrompt') : t('scene.copyPrompt')"
-              @click="copyScene(s)"
-            >
-              <Icon :name="copiedSceneId === s.scene_id ? 'check' : 'copy'" :size="13" />
-              <span>{{ copiedSceneId === s.scene_id ? t('scene.copiedPrompt') : t('common.copy') }}</span>
-            </button>
+              <button
+                class="btn icon-only small"
+                :disabled="busyScene || i === scenes.length - 1"
+                :title="t('scene.moveDown')"
+                @click="edit('move_down', s.scene_id)"
+              >
+                <Icon name="chevron-down" :size="13" />
+              </button>
+              <button class="btn icon-only small" :disabled="busyScene || scenes.length >= 8" :title="t('scene.duplicate')" @click="edit('duplicate', s.scene_id)">
+                <Icon name="plus" :size="13" />
+              </button>
+              <button class="btn icon-only small" :disabled="busyScene || scenes.length <= 3" :title="t('scene.remove')" @click="askRemove(s.scene_id)">
+                <Icon name="trash" :size="13" />
+              </button>
+              <button
+                class="btn small copy-btn"
+                :disabled="store.running"
+                :class="{ ok: copiedSceneId === s.scene_id }"
+                :title="copiedSceneId === s.scene_id ? t('scene.copiedPrompt') : t('scene.copyPrompt')"
+                @click="copyScene(s)"
+              >
+                <Icon :name="copiedSceneId === s.scene_id ? 'check' : 'copy'" :size="13" />
+                <span>{{ copiedSceneId === s.scene_id ? t('scene.copiedPrompt') : t('common.copy') }}</span>
+              </button>
+            </div>
           </div>
           <div class="scene-body">
             <div class="prompts-col">
@@ -625,10 +627,11 @@ function openRef(sceneId: number) {
   gap: 8px;
   align-items: center;
   flex-wrap: wrap;
-  padding: 10px 0;
-  border-top: 1px solid rgb(var(--line));
-  border-bottom: 1px solid rgb(var(--line));
-  margin: 10px 0;
+  padding: 10px 12px;
+  background: rgb(var(--panel) / 0.55);
+  border: 1px solid rgb(var(--line) / 0.55);
+  border-radius: var(--radius-md);
+  margin: 12px 0;
 }
 .spacer {
   flex: 1;
@@ -636,23 +639,34 @@ function openRef(sceneId: number) {
 .scene-list {
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: 14px;
+  margin-top: 8px;
 }
 .scene-card {
-  border: 1px solid rgb(var(--line));
+  border: 1px solid rgb(var(--line) / 0.65);
   border-radius: var(--radius-lg);
-  padding: 16px;
-  background: rgb(var(--panel-hover) / 0.25);
-  transition: border-color var(--trans-fast), box-shadow var(--trans-fast);
+  padding: 18px 20px;
+  background: rgb(var(--panel) / 0.85);
+  box-shadow: var(--shadow-sm);
+  transition: border-color var(--trans-fast), box-shadow var(--trans-fast), transform var(--trans-fast);
 }
 .scene-card:hover {
-  border-color: rgb(var(--accent2) / 0.4);
-  box-shadow: var(--shadow-sm);
+  border-color: rgb(var(--accent2) / 0.45);
+  box-shadow: var(--shadow-md);
 }
 .scene-head {
   display: flex;
   gap: 8px;
   align-items: center;
+  flex-wrap: wrap;
+  padding-bottom: 12px;
+  border-bottom: 1px solid rgb(var(--line) / 0.4);
+}
+.scene-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-left: auto;
   flex-wrap: wrap;
 }
 .num {
@@ -664,9 +678,10 @@ function openRef(sceneId: number) {
   flex: 1;
   font-size: var(--fs-md);
   min-width: 140px;
+  font-weight: var(--fw-semi);
 }
 .copy-btn {
-  margin-left: auto;
+  margin-left: 4px;
 }
 .copy-btn.ok {
   border-color: rgb(var(--ok));
@@ -674,9 +689,10 @@ function openRef(sceneId: number) {
 }
 .scene-body {
   display: grid;
-  grid-template-columns: 1fr 270px;
-  gap: 12px;
-  margin-top: 10px;
+  /* 黄金比 (1.618 : 1) でプロンプトとプレビュー画像を配分 */
+  grid-template-columns: minmax(0, 1.618fr) minmax(240px, 1fr);
+  gap: 16px;
+  margin-top: 14px;
 }
 .prompts-col {
   min-width: 0;
@@ -702,8 +718,8 @@ function openRef(sceneId: number) {
 }
 .ref-col img {
   width: 100%;
-  border-radius: var(--radius-sm);
-  border: 1px solid rgb(var(--line));
+  border-radius: var(--radius-md);
+  border: 1px solid rgb(var(--line) / 0.7);
   background: rgb(var(--bg));
   transition: border-color var(--trans-fast), transform var(--trans-fast);
 }
@@ -723,15 +739,15 @@ function openRef(sceneId: number) {
   transform: none;
 }
 .noimg {
-  height: 120px;
+  height: 140px;
   display: flex;
   align-items: center;
   justify-content: center;
-  border: 1.5px dashed rgb(var(--line));
-  border-radius: var(--radius-sm);
+  border: 1.5px dashed rgb(var(--line) / 0.7);
+  border-radius: var(--radius-md);
   font-size: var(--fs-sm);
   text-align: center;
-  padding: 8px;
+  padding: 12px;
   background: rgb(var(--bg) / 0.5);
 }
 .fl2va-bar {

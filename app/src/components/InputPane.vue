@@ -106,7 +106,7 @@ const canRun = computed(
         <span>{{ t('common.settings') }}</span>
       </button>
     </div>
-    <div v-if="store.cliCheck && !store.cliCheck.found" class="warn" style="font-size: var(--fs-sm); margin-top: 4px">{{ store.cliCheck.error }}</div>
+    <div v-if="store.cliCheck && !store.cliCheck.found" class="warn error-text" style="font-size: var(--fs-sm); margin-top: 4px">{{ store.cliCheck.error }}</div>
 
     <div class="row action-row" style="margin-top: 14px">
       <!-- アプリ固有のコアボタン: テキスト「解析 → シーン構成」は維持 -->
@@ -119,39 +119,52 @@ const canRun = computed(
         <span>{{ t('input.cancel') }}</span>
       </button>
     </div>
-    <div v-if="store.error" class="warn" style="margin-top: 8px; white-space: pre-wrap">{{ store.error }}</div>
+    <div v-if="store.error" class="warn error-text" style="margin-top: 8px">{{ store.error }}</div>
   </div>
 </template>
 
 <style scoped>
+.input-pane {
+  min-width: 0;
+}
+.error-text {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+  max-width: 100%;
+  font-size: var(--fs-xs);
+  line-height: 1.55;
+}
 .cli-line {
   display: flex;
-  gap: 6px;
+  gap: 8px;
   align-items: center;
   flex-wrap: wrap;
-  margin-top: 10px;
+  margin-top: 12px;
+  padding-top: 12px;
+  border-top: 1px solid rgb(var(--line) / 0.45);
 }
 .select-row {
-  gap: 6px;
+  gap: 8px;
 }
 .select-row .field {
   min-width: 0;
 }
 .select-row select {
   font-size: var(--fs-xs);
-  padding: 6px 4px 6px 8px;
-  min-height: 38px;
+  padding: 6px 8px;
+  min-height: 36px;
 }
 .action-row {
   width: 100%;
-  margin-top: 18px;
+  margin-top: 16px;
 }
 .run-btn {
   flex: 1;
-  min-height: 48px;
-  padding: 0 24px;
+  min-height: 44px;
+  padding: 0 20px;
   font-size: var(--fs-base);
   font-weight: var(--fw-bold);
-  border-radius: var(--radius-full);
+  border-radius: var(--radius-md);
 }
 </style>

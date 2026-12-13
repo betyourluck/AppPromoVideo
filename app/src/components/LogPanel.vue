@@ -68,14 +68,18 @@ function cls(stage: string): string {
   font-size: var(--fs-xs);
   font-weight: var(--fw-medium);
   font-variant-numeric: tabular-nums;
-  line-height: 1.55;
-  margin-top: 10px;
+  line-height: 1.6;
+  margin-top: 12px;
+  padding: 10px 12px;
+  background: rgb(var(--bg) / 0.55);
+  border: 1px solid rgb(var(--line-subtle) / 0.7);
+  border-radius: var(--radius-md);
   white-space: pre-wrap;
   word-break: break-word;
 }
 .log-entry {
-  padding: 3px 0;
-  border-bottom: 1px solid rgb(var(--line-subtle, var(--line)) / 0.4);
+  padding: 4px 0;
+  border-bottom: 1px solid rgb(var(--line-subtle, var(--line)) / 0.35);
 }
 .time {
   font-size: var(--fs-xs);

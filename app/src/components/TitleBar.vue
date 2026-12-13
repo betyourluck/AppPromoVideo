@@ -104,13 +104,13 @@ async function win(method: "minimize" | "toggleMaximize" | "close") {
       </svg>
     </button>
     <div class="sep"></div>
-    <button class="tb-btn" :title="t('titleBar.minimize')" @click="win('minimize')">
+    <button class="tb-btn win-btn" :title="t('titleBar.minimize')" @click="win('minimize')">
       <svg width="11" height="11" viewBox="0 0 10 10"><line x1="0" y1="5" x2="10" y2="5" stroke="currentColor" stroke-width="1.2" /></svg>
     </button>
-    <button class="tb-btn" :title="t('titleBar.maximize')" @click="win('toggleMaximize')">
+    <button class="tb-btn win-btn" :title="t('titleBar.maximize')" @click="win('toggleMaximize')">
       <svg width="11" height="11" viewBox="0 0 10 10"><rect x="0.6" y="0.6" width="8.8" height="8.8" fill="none" stroke="currentColor" stroke-width="1.2" /></svg>
     </button>
-    <button class="tb-btn close" :title="t('titleBar.close')" @click="win('close')">
+    <button class="tb-btn win-btn close" :title="t('titleBar.close')" @click="win('close')">
       <svg width="11" height="11" viewBox="0 0 10 10">
         <line x1="0" y1="0" x2="10" y2="10" stroke="currentColor" stroke-width="1.2" />
         <line x1="10" y1="0" x2="0" y2="10" stroke="currentColor" stroke-width="1.2" />
@@ -123,16 +123,18 @@ async function win(method: "minimize" | "toggleMaximize" | "close") {
 .tb {
   display: flex;
   align-items: center;
-  height: 38px;
+  gap: 3px;
+  height: 44px;
+  padding-right: 4px;
   flex-shrink: 0;
-  background: rgb(var(--panel));
-  border-bottom: 1px solid rgb(var(--line));
+  background: rgb(var(--panel) / 0.85);
+  border-bottom: 1px solid rgb(var(--line) / 0.55);
   user-select: none;
 }
 /* ウィンドウ枠の文字は試行の対象外 (rev29、ユーザー判断)。書体・大きさ・太さを試行前の値で固定。 */
 /* 書体・太さ・字間・標の色は main.css の .brand-line / .outcasts (rev46)。ここは置き場の都合だけ。 */
 .brand {
-  padding: 0 14px;
+  padding: 0 16px;
   font-size: var(--fs-chrome);
   pointer-events: none;
 }
@@ -143,12 +145,13 @@ async function win(method: "minimize" | "toggleMaximize" | "close") {
 .sep {
   width: 1px;
   height: 18px;
-  margin: 0 4px;
-  background: rgb(var(--line));
+  margin: 0 6px;
+  background: rgb(var(--line) / 0.7);
 }
 .tb-btn {
-  width: 44px;
-  height: 100%;
+  width: 32px;
+  height: 32px;
+  border-radius: var(--radius-sm);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -165,12 +168,17 @@ async function win(method: "minimize" | "toggleMaximize" | "close") {
 /* 開いている画面のアイコン (rev36)。もう一度押すと戻る。 */
 .tb-btn.on {
   color: rgb(var(--accent));
-  background: rgb(var(--accent) / 0.12);
+  background: rgb(var(--accent) / 0.14);
 }
 .tb-btn:disabled {
   opacity: 0.35;
   cursor: not-allowed;
   pointer-events: none;
+}
+.tb-btn.win-btn {
+  width: 34px;
+  height: 30px;
+  border-radius: var(--radius-sm);
 }
 .tb-btn.close:hover {
   background: #e53935;
